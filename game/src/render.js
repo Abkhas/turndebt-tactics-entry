@@ -4,10 +4,10 @@
 import { W, H, tileAt, reachable, dist } from "./sim.js";
 
 const TILE_COLORS = {
-  plain: "#f6e7c1", coins: "#ffe9a8", vault: "#d9e6f2", sand: "#f2d492", steps: "#e8dcc8",
-  ink: "#9db8d2", marsh: "#c4d6a4", terrace: "#ffd9a0", ruins: "#ddd3c0", tide: "#bfe3dd",
-  graves: "#d8d8ce", rails: "#e6d7b8", shadow: "#b9a8d9", court: "#fff3d6", ice: "#dff4fb",
-  fire: "#ffc4a3", roots: "#cfe0b8", ledger: "#f7d774",
+  plain: "#e9cf92", coins: "#f4c542", vault: "#9db8d2", sand: "#e0aa4e", steps: "#cbb489",
+  ink: "#5b7fa6", marsh: "#8fae5f", terrace: "#e8a558", ruins: "#b8a888", tide: "#6fb3a8",
+  graves: "#a9a99b", rails: "#c9a86a", shadow: "#7d68b0", court: "#f0d48a", ice: "#a8d8ea",
+  fire: "#e07a4a", roots: "#93b56b", ledger: "#eab308",
 };
 
 export function drawBoard(cv, st, sel, hover) {
@@ -19,7 +19,7 @@ export function drawBoard(cv, st, sel, hover) {
     ctx.fillStyle = TILE_COLORS[t.terrain.kind] || "#f6e7c1";
     ctx.fillRect(x * tw, y * th, tw, th);
     if (t.height) { ctx.fillStyle = "rgba(160,110,40,.35)"; ctx.fillRect(x * tw, y * th + th - 7, tw, 7); }
-    ctx.strokeStyle = "rgba(120,90,40,.25)"; ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(90,60,20,.55)"; ctx.lineWidth = 1;
     ctx.strokeRect(x * tw + .5, y * th + .5, tw - 1, th - 1);
     if (t.terrain.kind === "coins") { ctx.fillStyle = "#d9a441"; ctx.beginPath(); ctx.arc(x * tw + tw / 2, y * th + th / 2, 4, 0, 7); ctx.fill(); }
     if (t.terrain.kind === "fire") { ctx.fillStyle = "#e76f51"; ctx.font = `${th * .4}px serif`; ctx.fillText("♨", x * tw + tw * .32, y * th + th * .68); }
@@ -28,21 +28,29 @@ export function drawBoard(cv, st, sel, hover) {
   // Dawn collection tiles: the Creditor's telegraphed column.
   const boss = st.units.find(u => u.boss && u.hp > 0);
   if (boss) {
-    ctx.fillStyle = "rgba(200,30,30,.16)";
+    ctx.fillStyle = "rgba(200,30,30,.34)";
     for (let y = 0; y < H; y++) ctx.fillRect((W - 1) * tw, y * th, tw, th);
     ctx.fillStyle = "#8d0801"; ctx.font = `bold ${Math.max(10, th * .26)}px sans-serif`;
     ctx.save(); ctx.translate((W - 1) * tw + tw * .62, cv.height - 6); ctx.rotate(-Math.PI / 2);
     ctx.fillText("DAWN COLLECTION — 31 HP", 0, 0); ctx.restore();
   }
   if (sel && sel.side === "hero" && !sel.acted) {
-    ctx.fillStyle = "rgba(46,160,90,.28)";
+    // MOVE overlay: saturated green + border + centre dot, legible at sheet size.
     for (const k of reachable(st, sel).keys()) {
       const [x, y] = k.split(",").map(Number);
-      ctx.fillRect(x * tw + 2, y * th + 2, tw - 4, th - 4);
+      if (x === sel.x && y === sel.y) continue;
+      ctx.fillStyle = "rgba(34,197,94,.48)"; ctx.fillRect(x * tw + 2, y * th + 2, tw - 4, th - 4);
+      ctx.strokeStyle = "#14532d"; ctx.lineWidth = 2; ctx.strokeRect(x * tw + 2, y * th + 2, tw - 4, th - 4);
+      ctx.fillStyle = "#14532d"; ctx.beginPath(); ctx.arc(x * tw + tw / 2, y * th + th / 2, 4, 0, 7); ctx.fill();
     }
-    ctx.strokeStyle = "rgba(200,60,60,.55)"; ctx.lineWidth = 2;
-    for (const u of st.units.filter(u => u.side === "foe" && u.hp > 0 && dist(sel, u) <= sel.range + 1))
-      ctx.strokeRect(u.x * tw + 3, u.y * th + 3, tw - 6, th - 6);
+    // ATTACK overlay: red ring on every tile inside burst range (base RNG + 1).
+    ctx.strokeStyle = "rgba(176,35,42,.95)"; ctx.lineWidth = 3.5;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const d = Math.abs(x - sel.x) + Math.abs(y - sel.y);
+      if (d > 0 && d <= sel.range + 1) ctx.strokeRect(x * tw + 4, y * th + 4, tw - 8, th - 8);
+    }
+    ctx.strokeStyle = "#ffd60a"; ctx.lineWidth = 5;
+    ctx.strokeRect(sel.x * tw + 2, sel.y * th + 2, tw - 4, th - 4);
   }
   if (hover) { ctx.strokeStyle = "#1d3557"; ctx.lineWidth = 3; ctx.strokeRect(hover.x * tw + 2, hover.y * th + 2, tw - 4, th - 4); }
 
@@ -52,7 +60,7 @@ export function drawBoard(cv, st, sel, hover) {
 
 function drawUnit(ctx, u, tw, th, selected) {
   const cx = u.x * tw + tw / 2, cy = u.y * th + th / 2;
-  const r = (u.boss ? 0.46 : 0.38) * Math.min(tw, th);
+  const r = (u.boss ? 0.64 : 0.44) * Math.min(tw, th);
   ctx.fillStyle = "rgba(0,0,0,.22)";
   ctx.beginPath(); ctx.ellipse(cx, cy + r * .92, r * .9, r * .3, 0, 0, 7); ctx.fill();
   ctx.fillStyle = u.color;

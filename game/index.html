@@ -3,8 +3,8 @@
 <title>TURNDEBT — borrow tomorrow's turns at 40% interest</title>
 <style>
   *{box-sizing:border-box;margin:0;font-family:Georgia,'Times New Roman',serif}
-  body{background:#f7ead2;color:#241a08}
-  #app{width:1280px;height:768px;overflow:hidden;position:relative;margin:0 auto;display:flex;flex-direction:column;background:linear-gradient(#fff8e7,#f7ead2)}
+  body{background:#e8d3a8;color:#241a08}
+  #app{width:1280px;height:800px;overflow:hidden;position:relative;margin:0 auto;display:flex;flex-direction:column;background:linear-gradient(#fdf0cd,#ecd9ae)}
   header{padding:7px 16px 5px;display:flex;justify-content:space-between;align-items:flex-end;border-bottom:4px double #8d6e2f}
   h1{font-size:27px;white-space:nowrap;letter-spacing:1px;color:#5b3a00}
   h1 .law{font-size:14.5px;color:#8d0801;font-style:italic}
@@ -16,17 +16,24 @@
   main{flex:1;min-height:0;overflow:hidden;display:flex;gap:11px;padding:6px 12px;min-height:0}
   #boardWrap{flex:none}
   canvas{border:3px solid #8d6e2f;border-radius:8px;display:block}
-  #turnStrip{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;max-width:604px;align-items:center;font-size:13px}
-  .chip{border:2px solid #8d6e2f;border-radius:14px;padding:1px 7px;font-size:12px;background:#fff8e7;font-weight:bold}
+  #turnStrip{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;max-width:636px;align-items:center;font-size:13px}
+  .chip{border:2px solid #8d6e2f;border-radius:14px;padding:0 6px;font-size:11px;background:#fff8e7;font-weight:bold}
   .chip.foe{border-color:#8d0801;color:#8d0801}.chip.done{opacity:.45}
-  aside{flex:1;display:flex;flex-direction:column;gap:6px;overflow:hidden;min-width:0}
-  .panel{background:#fffdf4;border:2px solid #c9a959;border-radius:9px;padding:7px 11px}
+  aside{flex:1;display:flex;flex-direction:column;gap:5px;overflow:hidden;min-width:0}
+  .panel{background:#fffdf4;border:2px solid #c9a959;border-radius:9px;padding:5px 11px}
   .panel h2{font-size:14.5px;color:#5b3a00;border-bottom:1px solid #e3cf9a;padding-bottom:3px;margin-bottom:6px;letter-spacing:.5px}
-  .opt{display:flex;gap:9px;align-items:center;padding:3.5px 7px;border-radius:7px;cursor:pointer;font-size:15px}
+  .opt{display:flex;gap:9px;align-items:center;padding:2px 7px;border-radius:7px;cursor:pointer;font-size:15px}
   .opt:hover{background:#ffeec2}.opt .n{background:#8d0801;color:#ffe45e;font-weight:bold;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;flex:none}
   .opt b{margin-left:auto;color:#8d0801;white-space:nowrap}
   .ab{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .ab div{border-radius:8px;padding:6px 10px;font-size:14.5px;line-height:1.35}
+  .ab div{border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.35}
+  .ab .giantAB{font-size:20px;line-height:1.15;display:block}
+  #selCard{background:#1d3557;color:#fff;border:3px solid #ffd60a;border-radius:9px;padding:7px 11px;font-size:15px;line-height:1.4}
+  #selCard b{color:#ffe45e;font-size:19px}
+  .legend{display:flex;gap:14px;font-size:13.5px;font-weight:bold;margin-top:5px}
+  .sw{display:inline-block;width:16px;height:16px;border:2px solid #14532d;vertical-align:-3px;margin-right:4px}
+  .sw.atk{border-color:#b0232a;background:rgba(230,57,70,.35)}
+  .sw.mov{background:rgba(46,196,106,.55)}
   .ab .good{background:#dff5e3;border:2px solid #2e7d4f}.ab .bad{background:#fde2e2;border:2px solid #b0232a}
   .ab b{font-size:19px}
   #forecast{font-size:14.5px;line-height:1.45}
@@ -37,15 +44,15 @@
   .foot b{color:#fff}
   button{background:#8d0801;color:#ffe45e;border:none;border-radius:7px;padding:5px 12px;font-size:15px;cursor:pointer;font-family:inherit;font-weight:bold}
   button.alt{background:#1d3557;color:#fff}
-  .screen{flex:1;padding:16px 22px;overflow:hidden}
-  .giant{font-size:66px;font-weight:bold;color:#8d0801;text-align:center;letter-spacing:2px}
-  .kpis{display:flex;gap:14px;justify-content:center;margin:14px 0}
-  .kpi{background:#1d3557;color:#fff;border-radius:12px;padding:14px 20px;text-align:center;min-width:190px}
-  .kpi b{font-size:46px;color:#ffe45e;display:block}
+  .screen{flex:1;padding:8px 22px;overflow:hidden;display:flex;flex-direction:column;gap:7px}
+  .giant{font-size:54px;font-weight:bold;color:#8d0801;text-align:center;letter-spacing:2px}
+  .kpis{display:flex;gap:14px;justify-content:center;margin:4px 0}
+  .kpi{background:#1d3557;color:#fff;border-radius:12px;padding:9px 20px;text-align:center;min-width:190px}
+  .kpi b{font-size:38px;color:#ffe45e;display:block}
   .grid16{display:grid;grid-template-columns:repeat(8,1fr);gap:9px}
-  .card{border:2px solid #c9a959;border-radius:9px;padding:6px;background:#fffdf4;text-align:center;font-size:12.5px;line-height:1.35}
-  .card .g{font-size:24px}.card b{display:block;font-size:14.5px}
-  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:16px;line-height:1.5}
+  .card{border:2px solid #c9a959;border-radius:9px;padding:4px;background:#fffdf4;text-align:center;font-size:11.5px;line-height:1.25}
+  .card .g{font-size:19px}.card b{display:block;font-size:14.5px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:14.5px;line-height:1.4}
   .map{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:10px}
   .node{border:2px solid #c9a959;border-radius:8px;padding:6px 2px;text-align:center;font-size:12.5px;background:#fffdf4}
   .node.boss{border-color:#8d0801;background:#ffe9a8;font-weight:bold}

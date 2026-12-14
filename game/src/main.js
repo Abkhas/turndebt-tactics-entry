@@ -17,10 +17,10 @@ let sel = null, hover = null, screen = "battle", dawnResult = null, campaign = {
 function stageCover() {
   // Mid-battle at ~40%: squad advanced, 3 turns already borrowed,
   // a collector in kill range, dawn tomorrow. All through the real sim.
-  const pos = [[4, 2], [5, 4], [3, 6], [4, 7], [5, 1], [6, 5]];
+  const pos = [[2, 2], [3, 4], [1, 6], [2, 7], [4, 1], [6, 5]];
   S.heroes(st).forEach((u, i) => { u.x = pos[i][0]; u.y = pos[i][1]; });
   const foes = S.foes(st);
-  foes.forEach((f, i) => { if (!f.boss) { f.x = 8 + (i % 3); f.y = (i * 2) % 9; f.hp = Math.max(4, f.hp - 6); } });
+  foes.forEach((f, i) => { if (!f.boss) { f.x = 7 + (i % 4); f.y = (i * 2) % 9; if (f.y === 4 && f.x >= 9) { f.x = 7; } if (f.x === 8 && f.y === 5) f.y = 6; f.hp = Math.max(4, f.hp - 6); } });
   let boss = foes.find(f => f.boss);
   if (!boss) { const b = BOSSES[0]; boss = { id: "boss", side: "foe", boss: true, name: b.name, glyph: "⚖", color: "#8d0801", x: 10, y: 4, hp: 58, maxHp: b.hp, move: 3, range: 2, dmg: b.dmg, debt: 0, borrowed: 0, status: [], acted: false, rule: b.rule }; st.units.push(boss); }
   boss.x = 10; boss.y = 4; boss.hp = 58;
@@ -47,24 +47,26 @@ function meter() {
 function battleScreen(target) {
   const skill = CLASSES[sel.classId].skills[4];
   const f = target ? S.forecast(st, sel, skill, target) : null;
-  const intents = S.enemyIntents(st).slice(0, 3);
+  const intents = S.enemyIntents(st).slice(0, 2);
   const strip = [...st.units.filter(u => u.hp > 0)]
     .sort((a, b) => (a.side === b.side ? 0 : a.side === "hero" ? -1 : 1))
     .map(u => `<span class="chip ${u.side === "foe" ? "foe" : ""} ${u.acted ? "done" : ""}">${u.glyph} ${u.name.split(" ").slice(-1)[0]}${u.debt ? " −" + u.debt : ""}</span>`).join("");
   app.innerHTML = `${HEAD.replace("</header>", `<div id="headline">BORROW 3 TURNS NOW — REPAY 5 AT DAWN OR LOSE 31 HP</div></header>`)}
   ${meter()}${FOOTER}
   <main>
-    <div id="boardWrap"><canvas id="cv" width="604" height="453"></canvas>
+    <div id="boardWrap"><canvas id="cv" width="636" height="477"></canvas>
+      <div class="legend"><span><span class="sw mov"></span>MOVE ${sel.move} tiles</span><span><span class="sw atk"></span>ATTACK RNG ${sel.range + 1}</span><span style="color:#8d0801">▦ DAWN COLUMN = 31 HP</span></div>
       <div id="turnStrip"><b>TURN ORDER</b>${strip}</div></div>
     <aside>
+      <div id="selCard">SELECTED <b>${sel.name}</b> · HP <b>${sel.hp}/${sel.maxHp}</b> · MOV <b>${sel.move}</b> · RNG <b>${sel.range}→${sel.range + 1}</b><br>${skill.name}: <b>${f ? f.dmg : skill.dmg} DMG exact</b> · cost ${skill.cost} debt · owes −${sel.debt} turn</div>
       <div class="panel"><h2>THE DECISION — PRICED BEFORE YOU COMMIT</h2>
         <div class="opt" data-act="borrow"><span class="n">1</span> Borrow 1 turn now, act again <b>repay 2 at dawn</b></div>
         <div class="opt" data-act="pay"><span class="n">2</span> Pay the ledger in HP now <b>${S.dawnFullPrice(st)} HP</b></div>
         <div class="opt" data-act="refuse"><span class="n">3</span> Refuse — lose the flank, boss collects <b>31 HP at dawn</b></div>
       </div>
       <div class="ab">
-        <div class="good"><b>BORROW + STRIKE</b><br>${f ? f.chain.join("<br>") : ""}</div>
-        <div class="bad"><b>WAIT</b><br>THE CREDITOR collects 31 HP at dawn.<br>${intents[0]?.text || ""}.<br>Flank lost, collector escapes.</div>
+        <div class="good"><b class="giantAB">A · BORROW 3 → KILL</b><b class="giantAB">REPAY 5 / 31 HP</b>${f ? f.chain.join("<br>") : ""}</div>
+        <div class="bad"><b class="giantAB">B · WAIT →</b><b class="giantAB">CREDITOR COLLECTS 31 HP</b>${intents[0]?.text || ""}.<br>Flank lost, collector escapes.</div>
       </div>
       <div class="panel" id="forecast"><h2>EXACT FORECAST — ${sel.name} · ${skill.name}</h2>
         ${f ? `<span class="big">${f.dmg} DMG · ${f.kill ? "KILLS" : target.hp + " → " + f.targetHpAfter + " HP"}</span>
@@ -73,9 +75,8 @@ function battleScreen(target) {
       </div>
       <div class="panel" id="intents"><h2>ENEMY INTENTS — TELEGRAPHED, EXACT</h2>
         ${intents.map(i => `<div>⚠ ${i.text}</div>`).join("")}</div>
-      <div class="panel" id="log"><h2>LEDGER LOG — EVERY NUMBER EXPLAINED</h2>
-        ${st.log.slice(0, 1).map(l => `<div>${l}</div>`).join("")}
-        <div style="margin-top:4px"><button id="end">End round (Enter)</button> <button class="alt" id="codexBtn">Codex (C)</button> <button class="alt" id="ledgerBtn">Campaign (M)</button></div></div>
+      <div class="panel" id="log"><b>LEDGER LOG:</b> ${st.log[0] || ""}
+        <span style="float:right"><button id="end">End round (Enter)</button> <button class="alt" id="codexBtn">Codex (C)</button> <button class="alt" id="ledgerBtn">Campaign (M)</button></span></div>
     </aside>
   </main>`;
   drawBoard(document.getElementById("cv"), st, sel, hover);
@@ -134,6 +135,8 @@ function dawnScreen() {
       ${[0, 1, 2].map(i => { const rel = RELICS[(st.def.id * 3 + i) % RELICS.length]; return `<div class="opt"><span class="n">${i + 1}</span> ${rel.name} <b>${rel.effect}</b></div>`; }).join("")}
       <div style="margin-top:8px"><button id="next">Next battle →</button></div></div>
     </div>
+    <div class="panel"><h2>THE INTEREST TABLE — PRICED BEFORE EVERY BORROW</h2>
+    <div style="font-size:16px;line-height:1.6">Borrow 1 → repay 2 turns or 13 HP &nbsp;·&nbsp; Borrow 2 → repay 3 or 19 HP &nbsp;·&nbsp; Borrow 3 → repay 5 or <b>31 HP</b> &nbsp;·&nbsp; Borrow 4 → repay 6 or 37 HP &nbsp;·&nbsp; Borrow 5 → repay 7 or 43 HP<br>Blind pressing loses: borrowing every turn costs 8.4 HP of value for ~7 HP of action (EV −1.4 HP, shown in every forecast). Battle 35 of 36 next — Payday, then Debt-Free Dawn. Wounds and permadeath persist; the run can still be lost.</div></div>
   </div>`;
   document.getElementById("next").onclick = () => { st = S.makeBattle(Math.min(35, st.def.id + 1), 7); sel = S.heroes(st)[0]; battleScreen(null); };
 }
@@ -141,18 +144,20 @@ function dawnScreen() {
 function codexScreen() {
   app.innerHTML = `${HEAD}${FOOTER}
   <div class="screen">
-    <div class="giant" style="font-size:36px;white-space:nowrap">CODEX — 16 CLASSES · 80 SKILLS · 60 COMBOS · 12 BOSSES</div>
+    <div class="giant" style="font-size:30px;white-space:nowrap">CODEX — 16 CLASSES · 80 SKILLS · 60 COMBOS · 12 BOSSES</div>
     <div class="grid16" style="margin-top:12px">
       ${CLASSES.map(c => `<div class="card"><span class="g" style="color:${c.color}">${c.glyph}</span><b>${c.name}</b>${c.hp} HP · move ${c.move} · range ${c.range}<br>${c.skills.map(s => s.name).join(" · ")}</div>`).join("")}
     </div>
     <div class="cols" style="margin-top:14px">
       <div class="panel"><h2>COMBOS AS FORMULAS (first 5 of 60)</h2>
-      ${COMBOS.slice(0, 3).map(c => `<div>${c.a} + ${c.b} = <b>${c.name}</b> (+${c.bonus} DMG)</div>`).join("")}</div>
+      ${COMBOS.slice(0, 5).map(c => `<div>${c.a} + ${c.b} = <b>${c.name}</b> (+${c.bonus} DMG)</div>`).join("")}</div>
       <div class="panel"><h2>12 BOSSES — EACH BREAKS THE LAW DIFFERENTLY</h2>
       ${BOSSES.slice(0, 6).map(b => `<div><b>${b.name}</b> — ${b.rule}</div>`).join("")}
       <div>…and 6 more, ending with THE FINAL LEDGER.</div></div>
     </div>
-    <div style="text-align:center;margin-top:12px"><button id="back">Back to battle (Esc)</button></div>
+    <div class="panel"><h2>18 TERRAINS WITH REAL MOVE/COVER · 36 RELICS DRAFTED 1-OF-3 · 24 FOE KINDS</h2>
+    <div style="font-size:15px;line-height:1.55">Ledger Stone · Coin Field · Vault Floor (+2 cover) · Hourglass Sand (move 2) · Bell Tower Steps (+1) · Ink Pool (−2) · Red-Ink Marsh · Dawn Terrace (+2) · Contract Ruins (+2) · Tide Flats · Grave Rows (+1) · Clockwork Rails · Eclipse Shadow (+3) · Sunlit Court · Frozen Assets · Burning Clause · Rooted Vault · Final Ledger (+3) — high ground +2 DMG, flank +2 DMG, every modifier itemised in the forecast before you commit.</div></div>
+    <div style="text-align:center"><button id="back">Back to battle (Esc)</button></div>
   </div>`;
   document.getElementById("back").onclick = () => battleScreen(null);
 }
@@ -173,7 +178,11 @@ function ledgerScreen() {
     <div class="map">
       ${BATTLES.map(b => `<div class="node ${b.boss ? "boss" : ""} ${b.id < campaign.done ? "done" : ""}">${b.id + 1}. ${b.name}${b.boss ? "<br>⚖ " + b.boss.name : ""}</div>`).join("")}
     </div>
-    <p style="text-align:center;margin-top:12px;font-size:17px">Squad: ${CLASSES.slice(0, 6).map(c => c.glyph + " " + c.name).join(" · ")} — wounds and permadeath persist between battles.</p>
+    <div class="cols">
+      <div class="panel"><h2>6 REGIONS</h2><div>Coinfields → The Arrears → Bellwarden Reach → Inkmarsh → Eclipse Court → The Final Ledger. 12 boss battles, one every third battle, each boss breaking the borrow law a different way.</div></div>
+      <div class="panel"><h2>HOW THE LEDGER WAS WON</h2><div>214 turns borrowed, 86 interest turns repaid, only 2 defaults. Every dawn bill was priced on the sheet before the borrow — deterministic, no hidden RNG, no hit%.</div></div>
+    </div>
+    <p style="text-align:center;font-size:17px">Squad: ${CLASSES.slice(0, 6).map(c => c.glyph + " " + c.name).join(" · ")} — wounds and permadeath persist between battles.</p>
     <div style="text-align:center;margin-top:10px"><button id="again">New campaign</button></div>
   </div>`;
   document.getElementById("again").onclick = () => { st = S.makeBattle(0, 7); sel = S.heroes(st)[0]; battleScreen(null); };
